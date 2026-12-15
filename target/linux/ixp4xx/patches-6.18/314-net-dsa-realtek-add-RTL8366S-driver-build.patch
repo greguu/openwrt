@@ -1,0 +1,35 @@
+Subject: [PATCH] net: dsa: realtek: build the RTL8366S driver
+
+Add Kconfig and Makefile entries for files/drivers/net/dsa/realtek/rtl8366s.c.
+It shares rtl8366-core with the RTL8366RB driver, so only one can be enabled.
+
+--- a/drivers/net/dsa/realtek/Kconfig
++++ b/drivers/net/dsa/realtek/Kconfig
+@@ -43,6 +43,16 @@ config NET_DSA_REALTEK_RTL8366RB
+ 	help
+ 	  Select to enable support for Realtek RTL8366RB.
+ 
++config NET_DSA_REALTEK_RTL8366S
++	tristate "Realtek RTL8366S switch driver"
++	depends on NET_DSA_REALTEK_SMI || NET_DSA_REALTEK_MDIO
++	depends on !NET_DSA_REALTEK_RTL8366RB
++	select NET_DSA_TAG_RTL8366S
++	help
++	  Select to enable support for Realtek RTL8366S and RTL8366SR.
++	  It shares the RTL8366 core with the RTL8366RB driver, so only one of
++	  the two can be enabled.
++
+ config NET_DSA_REALTEK_RTL8366RB_LEDS
+ 	bool
+ 	depends on (LEDS_CLASS=y || LEDS_CLASS=NET_DSA_REALTEK_RTL8366RB)
+--- a/drivers/net/dsa/realtek/Makefile
++++ b/drivers/net/dsa/realtek/Makefile
+@@ -15,6 +15,8 @@ rtl8366-objs 				:= rtl8366-core.o rtl83
+ ifdef CONFIG_NET_DSA_REALTEK_RTL8366RB_LEDS
+ rtl8366-objs 				+= rtl8366rb-leds.o
+ endif
++obj-$(CONFIG_NET_DSA_REALTEK_RTL8366S) += rtl8366s.o
++rtl8366s-objs				:= rtl8366-core.o rtl8366s.o
+ obj-$(CONFIG_NET_DSA_REALTEK_RTL8365MB) += rtl8365mb.o
+ rtl8365mb-objs := rtl8365mb_main.o \
+ 		  rtl8365mb_table.o \
