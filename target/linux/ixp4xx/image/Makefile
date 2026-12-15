@@ -186,4 +186,18 @@ define Device/usrobotics_usr8200
 endef
 TARGET_DEVICES += usrobotics_usr8200
 
+define Device/watchguard_xtm21-w
+	DEVICE_VENDOR := Watchguard
+	DEVICE_MODEL := XTM21-W
+	DEVICE_PACKAGES := ixp4xx-microcode-ethernet kmod-rtc-s35390a kmod-i2c-gpio \
+		kmod-gpio-button-hotplug -kmod-input-gpio-keys kmod-ath9k \
+		wpad-basic-mbedtls
+	DEVICE_DTS := intel-ixp43x-watchguard-xtm21w
+	KERNEL := kernel-bin | append-dtb
+	IMAGES := kernel.bin rootfs.bin
+	IMAGE/kernel.bin := append-kernel
+	IMAGE/rootfs.bin := append-rootfs | pad-rootfs | pad-to 128k
+endef
+TARGET_DEVICES += watchguard_xtm21-w
+
 $(eval $(call BuildImage))

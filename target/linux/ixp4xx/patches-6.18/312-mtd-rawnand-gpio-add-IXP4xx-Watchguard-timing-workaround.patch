@@ -1,0 +1,85 @@
+Subject: [PATCH] mtd: rawnand: gpio: add Watchguard XTM21-W timing workaround
+
+Add short delays around the command, address and data cycles of the NAND on
+the Watchguard XTM21-W, and a dummy sync location for its expansion bus.
+
+--- a/drivers/mtd/nand/raw/gpio.c
++++ b/drivers/mtd/nand/raw/gpio.c
+@@ -83,23 +83,31 @@ static int gpio_nand_exec_instr(struct n
+ 		gpio_nand_dosync(gpiomtd);
+ 		gpiod_set_value(gpiomtd->cle, 1);
+ 		gpio_nand_dosync(gpiomtd);
++		ndelay(200);
+ 		writeb(instr->ctx.cmd.opcode, gpiomtd->io);
++		ndelay(200);
+ 		gpio_nand_dosync(gpiomtd);
+ 		gpiod_set_value(gpiomtd->cle, 0);
++		gpio_nand_dosync(gpiomtd);
++		ndelay(200);
+ 		return 0;
+ 
+ 	case NAND_OP_ADDR_INSTR:
+ 		gpio_nand_dosync(gpiomtd);
+ 		gpiod_set_value(gpiomtd->ale, 1);
+ 		gpio_nand_dosync(gpiomtd);
++		ndelay(200);
+ 		for (i = 0; i < instr->ctx.addr.naddrs; i++)
+ 			writeb(instr->ctx.addr.addrs[i], gpiomtd->io);
+ 		gpio_nand_dosync(gpiomtd);
++		ndelay(600);
+ 		gpiod_set_value(gpiomtd->ale, 0);
++		ndelay(200);
+ 		return 0;
+ 
+ 	case NAND_OP_DATA_IN_INSTR:
+ 		gpio_nand_dosync(gpiomtd);
++		ndelay(200);
+ 		if ((chip->options & NAND_BUSWIDTH_16) &&
+ 		    !instr->ctx.data.force_8bit)
+ 			ioread16_rep(gpiomtd->io, instr->ctx.data.buf.in,
+@@ -107,10 +115,12 @@ static int gpio_nand_exec_instr(struct n
+ 		else
+ 			ioread8_rep(gpiomtd->io, instr->ctx.data.buf.in,
+ 				    instr->ctx.data.len);
++		ndelay(200);
+ 		return 0;
+ 
+ 	case NAND_OP_DATA_OUT_INSTR:
+ 		gpio_nand_dosync(gpiomtd);
++		ndelay(200);
+ 		if ((chip->options & NAND_BUSWIDTH_16) &&
+ 		    !instr->ctx.data.force_8bit)
+ 			iowrite16_rep(gpiomtd->io, instr->ctx.data.buf.out,
+@@ -118,9 +128,11 @@ static int gpio_nand_exec_instr(struct n
+ 		else
+ 			iowrite8_rep(gpiomtd->io, instr->ctx.data.buf.out,
+ 				     instr->ctx.data.len);
++		ndelay(200);
+ 		return 0;
+ 
+ 	case NAND_OP_WAITRDY_INSTR:
++		ndelay(400);
+ 		if (!gpiomtd->rdy)
+ 			return nand_soft_waitrdy(chip, instr->ctx.waitrdy.timeout_ms);
+ 
+@@ -154,6 +166,7 @@ static int gpio_nand_exec_op(struct nand
+ 
+ 		if (op->instrs[i].delay_ns)
+ 			ndelay(op->instrs[i].delay_ns);
++		ndelay(200);
+ 	}
+ 	gpio_nand_dosync(gpiomtd);
+ 	gpiod_set_value(gpiomtd->nce, 1);
+@@ -309,6 +322,12 @@ static int gpio_nand_probe(struct platfo
+ 		gpiomtd->io_sync = devm_ioremap_resource(dev, res);
+ 		if (IS_ERR(gpiomtd->io_sync))
+ 			return PTR_ERR(gpiomtd->io_sync);
++	} else if (of_device_is_compatible(dev->of_node, "gpio-control-nand") &&
++		   of_machine_is_compatible("watchguard,xtm21-w")) {
++		/* dummy location, the read in gpio_nand_dosync() is a write barrier */
++		gpiomtd->io_sync = devm_kzalloc(dev, 4, GFP_KERNEL);
++		if (!gpiomtd->io_sync)
++			return -ENOMEM;
+ 	}
+ 
+ 	ret = gpio_nand_get_config(dev, &gpiomtd->plat);

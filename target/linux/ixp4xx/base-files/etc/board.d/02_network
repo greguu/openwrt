@@ -30,6 +30,15 @@ usr,usr8200)
 	ucidef_set_interface "eth" device "eth1" protocol "none"
 	ucidef_set_interfaces_lan_wan "lan1 lan2 lan3 lan4" "eth0"
 	;;
+watchguard,xtm21-w)
+	# eth0: MV88E6060 (wan1-3), eth1: RTL8366SR (lan1-3)
+	ucidef_set_interface "eth" device "eth0" protocol "none"
+	ucidef_set_interface "eth1" device "eth1" protocol "none"
+	ucidef_set_interface_wan "wan1"
+	ucidef_set_interface "wan2" device "wan2" protocol "none"
+	ucidef_set_interface "wan3" device "wan3" protocol "none"
+	ucidef_set_interface_lan "lan1 lan2 lan3"
+	;;
 *)
 	ucidef_set_interface_lan "eth0" "dhcp"
 	;;

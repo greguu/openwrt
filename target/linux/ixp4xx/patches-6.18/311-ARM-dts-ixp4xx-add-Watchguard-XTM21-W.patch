@@ -1,0 +1,390 @@
+Subject: [PATCH] ARM: dts: ixp4xx: add Watchguard XTM21-W
+
+Add the device tree of the Watchguard XTM21-W (IXP435).
+
+--- a/arch/arm/boot/dts/intel/ixp/Makefile
++++ b/arch/arm/boot/dts/intel/ixp/Makefile
+@@ -19,4 +19,5 @@ dtb-$(CONFIG_ARCH_IXP4XX) += \
+ 	intel-ixp42x-netgear-wg302v1.dtb \
+ 	intel-ixp42x-arcom-vulcan.dtb \
+ 	intel-ixp42x-gateway-7001.dtb \
+-	intel-ixp42x-usrobotics-usr8200.dtb
++	intel-ixp42x-usrobotics-usr8200.dtb \
++	intel-ixp43x-watchguard-xtm21w.dtb
+--- /dev/null
++++ b/arch/arm/boot/dts/intel/ixp/intel-ixp43x-watchguard-xtm21w.dts
+@@ -0,0 +1,374 @@
++// SPDX-License-Identifier: ISC
++/*
++ * Device Tree file for the Watchguard XTM21-W (IXP435)
++ *
++ * EthC (NPE-C): Marvell 88E6060, 3x 10/100, DSA over MDIO.
++ * EthA (NPE-A): Realtek RTL8366SR, 3x 10/100/1000, DSA over Realtek SMI
++ * (bit-banged on GPIO4/5). Its CPU port is a 100 Mbit/s MII link.
++ */
++
++/dts-v1/;
++
++#include "intel-ixp43x.dtsi"
++#include <dt-bindings/leds/common.h>
++#include <dt-bindings/input/input.h>
++
++/ {
++	model = "Watchguard XTM21-W";
++	compatible = "watchguard,xtm21-w", "intel,ixp43x";
++	#address-cells = <1>;
++	#size-cells = <1>;
++
++	memory@0 {
++		device_type = "memory";
++		reg = <0x00000000 0x10000000>;
++	};
++
++	chosen {
++		bootargs = "console=ttyS0,115200n8 root=/dev/sda1 rw rootwait";
++		stdout-path = "uart0:115200n8";
++	};
++
++	aliases {
++		serial0 = &uart0;
++		led-boot = &led_status;
++		led-failsafe = &led_attn;
++		led-running = &led_status;
++		led-upgrade = &led_attn;
++	};
++
++	/* Reset button, pulls GPIO6 low */
++	gpio-keys {
++		compatible = "gpio-keys";
++
++		button-reset {
++			label = "reset";
++			linux,code = <KEY_RESTART>;
++			gpios = <&gpio0 6 GPIO_ACTIVE_LOW>;
++			debounce-interval = <50>;
++		};
++	};
++
++	/* Front panel LEDs on the active low latch at 0x52000000, colours unknown */
++	leds {
++		compatible = "gpio-leds";
++
++		led-failover {
++			function = "failover";
++			gpios = <&leds_latch 0 GPIO_ACTIVE_LOW>;
++		};
++
++		led-wap {
++			function = LED_FUNCTION_WLAN;
++			gpios = <&leds_latch 1 GPIO_ACTIVE_LOW>;
++		};
++
++		led-mode {
++			function = "mode";
++			gpios = <&leds_latch 2 GPIO_ACTIVE_LOW>;
++		};
++
++		led_status: led-status {
++			function = LED_FUNCTION_STATUS;
++			gpios = <&leds_latch 3 GPIO_ACTIVE_LOW>;
++			default-state = "on";
++		};
++
++		led_attn: led-attn {
++			function = LED_FUNCTION_ALARM;
++			gpios = <&leds_latch 4 GPIO_ACTIVE_LOW>;
++		};
++
++		led-adsl {
++			function = "adsl";
++			gpios = <&leds_latch 5 GPIO_ACTIVE_LOW>;
++		};
++
++		led-dtr {
++			function = "dtr";
++			gpios = <&leds_latch 6 GPIO_ACTIVE_LOW>;
++		};
++	};
++
++	i2c0: i2c {
++		compatible = "i2c-gpio";
++		sda-gpios = <&gpio0 5 (GPIO_ACTIVE_HIGH|GPIO_OPEN_DRAIN)>;
++		scl-gpios = <&gpio0 4 (GPIO_ACTIVE_HIGH|GPIO_OPEN_DRAIN)>;
++		#address-cells = <1>;
++		#size-cells = <0>;
++		/* S-35390A RTC, shares the GPIOs with the RTL8366SR SMI bus */
++		status = "disabled";
++
++		rtc@30 {
++			compatible = "sii,s35390a";
++			reg = <0x30>;
++		};
++	};
++
++	/* Realtek SMI (not I2C) on GPIO4 (MDC) and GPIO5 (MDIO), CPU port is 5 */
++	switch_rtl8366s: switch {
++		compatible = "realtek,rtl8366s";
++		mdc-gpios = <&gpio0 4 GPIO_ACTIVE_HIGH>;
++		mdio-gpios = <&gpio0 5 GPIO_ACTIVE_HIGH>;
++		/* Own DSA tree, the 88E6060 is tree 0 */
++		dsa,member = <1 0>;
++
++		ethernet-ports {
++			#address-cells = <1>;
++			#size-cells = <0>;
++
++			port@0 {
++				reg = <0>;
++				label = "lan1";
++				phy-handle = <&rtl_phy0>;
++			};
++
++			port@1 {
++				reg = <1>;
++				label = "lan2";
++				phy-handle = <&rtl_phy1>;
++			};
++
++			port@2 {
++				reg = <2>;
++				label = "lan3";
++				phy-handle = <&rtl_phy2>;
++			};
++
++			/* CPU port, MII link to NPE-A */
++			port@5 {
++				reg = <5>;
++				label = "cpu";
++				ethernet = <&etha>;
++				phy-mode = "mii";
++
++				fixed-link {
++					speed = <100>;
++					full-duplex;
++				};
++			};
++		};
++
++		mdio {
++			compatible = "realtek,smi-mdio";
++			#address-cells = <1>;
++			#size-cells = <0>;
++
++			rtl_phy0: ethernet-phy@0 {
++				reg = <0>;
++			};
++
++			rtl_phy1: ethernet-phy@1 {
++				reg = <1>;
++			};
++
++			rtl_phy2: ethernet-phy@2 {
++				reg = <2>;
++			};
++		};
++	};
++
++	soc {
++		bus@c4000000 {
++			/* LED latch, chip select 2 is set up by RedBoot */
++			leds_latch: gpio@2,0 {
++				compatible = "wd,mbl-gpio";
++				reg = <2 0x0 0x1>;
++				reg-names = "dat";
++				gpio-controller;
++				#gpio-cells = <2>;
++				intel,ixp4xx-eb-write-enable = <1>;
++				intel,ixp4xx-eb-byte-access = <1>;
++			};
++
++			flash@0,0 {
++				compatible = "intel,ixp4xx-flash", "cfi-flash";
++				bank-width = <2>;
++				/* Enable writes on the expansion bus */
++				intel,ixp4xx-eb-write-enable = <1>;
++				reg = <0 0x00000000 0x1000000>;
++
++				partitions {
++					compatible = "fixed-partitions";
++					#address-cells = <1>;
++					#size-cells = <1>;
++
++					partition@0 {
++						label = "Redboot";
++						reg = <0x00000 0x80000>;
++						read-only;
++					};
++					partition@80000 {
++						label = "cfg0";
++						reg = <0x80000 0x20000>;
++						read-only;
++					};
++					partition@a0000 {
++						label = "cfg1";
++						reg = <0xa0000 0x10000>;
++						read-only;
++					};
++					partition@b0000 {
++						label = "mfg";
++						reg = <0xb0000 0x10000>;
++						read-only;
++					};
++					partition@c0000 {
++						label = "bootOpt";
++						reg = <0xc0000 0x10000>;
++						read-only;
++					};
++					partition@d0000 {
++						label = "Unused";
++						reg = <0xd0000 0x10000>;
++						read-only;
++					};
++					partition@e0000 {
++						label = "RedbootConfig";
++						reg = <0xe0000 0x20000>;
++						read-only;
++					};
++				};
++			};
++
++			/* Samsung SLC NAND */
++			nand@1,0 {
++				compatible = "gpio-control-nand";
++				reg = <1 0x0 0x200>;
++				intel,ixp4xx-eb-t1 = <0>;
++				intel,ixp4xx-eb-t2 = <0>;
++				intel,ixp4xx-eb-t3 = <1>;
++				intel,ixp4xx-eb-t4 = <0>;
++				intel,ixp4xx-eb-t5 = <0>;
++				intel,ixp4xx-eb-cycle-type = <0>;
++				intel,ixp4xx-eb-byte-access-on-halfword = <0>;
++				intel,ixp4xx-eb-mux-address-and-data = <0>;
++				intel,ixp4xx-eb-ahb-split-transfers = <0>;
++				intel,ixp4xx-eb-write-enable = <1>;
++				intel,ixp4xx-eb-byte-access = <1>;
++				nand-ecc-mode = "soft";
++				nand-ecc-algo = "hamming";
++				nand-ecc-step-size = <512>;
++				rdy-gpios = <&gpio0 7 GPIO_ACTIVE_HIGH>;
++				nce-gpios = <&gpio0 10 GPIO_ACTIVE_LOW>;
++				ale-gpios = <&gpio0 9 GPIO_ACTIVE_HIGH>;
++				cle-gpios = <&gpio0 8 GPIO_ACTIVE_HIGH>;
++				label = "ixp400 NAND";
++
++				partitions {
++					compatible = "fixed-partitions";
++					#address-cells = <1>;
++					#size-cells = <1>;
++
++					partition@0 {
++						label = "SysA 2meg";
++						reg = <0x0 0x200000>;
++					};
++					partition@400000 {
++						label = "backup 4 meg";
++						reg = <0x400000 0x400000>;
++					};
++					partition@e400000 {
++						label = "SysB 4 meg";
++						reg = <0xe400000 0x400000>;
++					};
++				};
++			};
++		};
++
++		pci@c0000000 {
++			status = "okay";
++
++			/* WiFi slot: IDSEL 2, INT A on GPIO0 */
++			#interrupt-cells = <1>;
++			interrupt-map-mask = <0xf800 0 0 7>;
++			interrupt-map =
++				<0x1000 0 0 1 &gpio0 0 IRQ_TYPE_LEVEL_LOW>;
++		};
++
++		/* IXP43x has two EHCI host controllers */
++		usb@cd000000 {
++			compatible = "intel,ixp43x-ehci", "generic-ehci";
++			reg = <0xcd000000 0x300>;
++			interrupts = <32 IRQ_TYPE_LEVEL_HIGH>;
++			has-transaction-translator;
++			big-endian;
++		};
++
++		usb@ce000000 {
++			compatible = "intel,ixp43x-ehci", "generic-ehci";
++			reg = <0xce000000 0x300>;
++			interrupts = <33 IRQ_TYPE_LEVEL_HIGH>;
++			has-transaction-translator;
++			big-endian;
++		};
++
++		/* EthC: NPE-C -> Marvell 88E6060 (3 ports 10/100) */
++		ethc: ethernet@c800a000 {
++			status = "okay";
++			queue-rx = <&qmgr 4>;
++			queue-txready = <&qmgr 21>;
++			phy-mode = "rgmii";
++
++			fixed-link {
++				speed = <100>;
++				full-duplex;
++			};
++
++			/* ixp4xx_eth only registers a child node named "mdio" */
++			mdio {
++				#address-cells = <1>;
++				#size-cells = <0>;
++
++				/* MDIO addresses 16 to 31 */
++				switch@10 {
++					compatible = "marvell,mv88e6060";
++					reg = <0x10>;
++
++					ports {
++						#address-cells = <1>;
++						#size-cells = <0>;
++
++						port@0 {
++							reg = <0>;
++							label = "wan1";
++						};
++						port@1 {
++							reg = <1>;
++							label = "wan2";
++						};
++						port@2 {
++							reg = <2>;
++							label = "wan3";
++						};
++						port@5 {
++							reg = <5>;
++							phy-mode = "rgmii-id";
++							ethernet = <&ethc>;
++							label = "cpu";
++
++							fixed-link {
++								speed = <100>;
++								full-duplex;
++							};
++						};
++					};
++				};
++			};
++		};
++
++		/* EthA: NPE-A -> Realtek RTL8366S (3 ports 10/100/1000) */
++		etha: ethernet@c800c000 {
++			status = "okay";
++			queue-rx = <&qmgr 2>;
++			queue-txready = <&qmgr 19>;
++			phy-mode = "rgmii";
++			intel,npe-handle = <&npe 0>;
++
++			fixed-link {
++				speed = <100>;
++				full-duplex;
++			};
++		};
++	};
++};
