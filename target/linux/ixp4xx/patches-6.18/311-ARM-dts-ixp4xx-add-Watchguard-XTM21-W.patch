@@ -13,7 +13,7 @@ Add the device tree of the Watchguard XTM21-W (IXP435).
 +	intel-ixp43x-watchguard-xtm21w.dtb
 --- /dev/null
 +++ b/arch/arm/boot/dts/intel/ixp/intel-ixp43x-watchguard-xtm21w.dts
-@@ -0,0 +1,374 @@
+@@ -0,0 +1,382 @@
 +// SPDX-License-Identifier: ISC
 +/*
 + * Device Tree file for the Watchguard XTM21-W (IXP435)
@@ -277,16 +277,24 @@ Add the device tree of the Watchguard XTM21-W (IXP435).
 +					#size-cells = <1>;
 +
 +					partition@0 {
-+						label = "SysA 2meg";
-+						reg = <0x0 0x200000>;
++						label = "SysA Kernel";
++						reg = <0x0 0x400000>;
 +					};
 +					partition@400000 {
-+						label = "backup 4 meg";
-+						reg = <0x400000 0x400000>;
++						label = "SysA Code";
++						reg = <0x400000 0x7c00000>;
++					};
++					partition@8000000 {
++						label = "SysA Data";
++						reg = <0x8000000 0x6400000>;
 +					};
 +					partition@e400000 {
-+						label = "SysB 4 meg";
++						label = "SysB Kernel";
 +						reg = <0xe400000 0x400000>;
++					};
++					partition@e800000 {
++						label = "SysB Code";
++						reg = <0xe800000 0x1800000>;
 +					};
 +				};
 +			};
