@@ -1,0 +1,48 @@
+Subject: [PATCH] ARM: ixp4xx: limit the DMA zone to 64 MB and enable swiotlb
+
+The IXP4xx PCI host bridge can only DMA into the first 64 MB of RAM.
+Cards such as ath9k allocate TX/RX buffers above that window and the
+dma_map_phys overflow check rejects them.
+
+Carve the first 64 MB out as ZONE_DMA (dma_zone_size) and initialise
+SWIOTLB in init_early so that out-of-range mappings are bounced into
+the lower window. Without SWIOTLB_ANY the bounce pool comes from
+memblock_alloc_low, which ARCH_LOW_ADDRESS_LIMIT (= arm_dma_limit)
+keeps inside the 64 MB window.
+
+--- a/arch/arm/mach-ixp4xx/Kconfig
++++ b/arch/arm/mach-ixp4xx/Kconfig
+@@ -13,6 +13,8 @@
+	select IXP4XX_IRQ
+	select IXP4XX_TIMER
++	select SWIOTLB
+	select USB_EHCI_BIG_ENDIAN_DESC
+	select USB_EHCI_BIG_ENDIAN_MMIO
+	select USE_OF
++	select ZONE_DMA
+	help
+--- a/arch/arm/mach-ixp4xx/ixp4xx-of.c
++++ b/arch/arm/mach-ixp4xx/ixp4xx-of.c
+@@ -2,7 +2,9 @@
+ /*
+  * IXP4xx Device Tree boot support
+  */
+ #include <asm/mach/arch.h>
++#include <linux/sizes.h>
++#include <linux/swiotlb.h>
+ 
+ /*
+  * We handle 4 different SoC families. These compatible strings are enough
+@@ -18,5 +20,12 @@
+ };
+ 
++static void __init ixp4xx_init_early(void)
++{
++	swiotlb_init(true, SWIOTLB_VERBOSE);
++}
++
+ DT_MACHINE_START(IXP4XX_DT, "IXP4xx (Device Tree)")
++	.dma_zone_size	= SZ_64M,
++	.init_early	= ixp4xx_init_early,
+	.dt_compat	= ixp4xx_of_board_compat,
+ MACHINE_END
