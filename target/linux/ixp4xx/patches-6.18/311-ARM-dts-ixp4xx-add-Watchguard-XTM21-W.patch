@@ -41,7 +41,7 @@ Add the device tree of the Watchguard XTM21-W (IXP435).
 +	};
 +
 +	chosen {
-+		bootargs = "console=ttyS0,115200n8 root=/dev/sda1 rw rootwait";
++		bootargs = "console=ttyS0,115200n8 root=/dev/mtdblock8 rootfstype=jffs2 rw rootwait";
 +		stdout-path = "uart0:115200n8";
 +	};
 +

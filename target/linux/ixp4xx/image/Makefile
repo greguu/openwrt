@@ -3,6 +3,9 @@
 # Copyright (C) 2006-2021 OpenWrt.org
 
 include $(TOPDIR)/rules.mk
+# Samsung SLC NAND: 2048-byte pages, 128 KiB erase blocks. Must be set
+# before image.mk computes the jffs2-nand filesystem types.
+NAND_BLOCKSIZE := 2048-128k
 include $(INCLUDE_DIR)/image.mk
 
 # Cook a Linksys NSLU2 etc image
@@ -194,9 +197,12 @@ define Device/watchguard_xtm21-w
 		wpad-basic-mbedtls
 	DEVICE_DTS := intel-ixp43x-watchguard-xtm21w
 	KERNEL := kernel-bin | append-dtb
-	IMAGES := kernel.bin rootfs.bin
+	IMAGES := kernel.bin rootfs.bin rootfs.jffs2
+	FILESYSTEMS/rootfs.jffs2 := jffs2-nand-2048-128k
 	IMAGE/kernel.bin := append-kernel
 	IMAGE/rootfs.bin := append-rootfs | pad-rootfs | pad-to 128k
+	# JFFS2 rootfs for the NAND "SysA Code" partition (mtd8).
+	IMAGE/rootfs.jffs2 := append-rootfs
 endef
 TARGET_DEVICES += watchguard_xtm21-w
 
