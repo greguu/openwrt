@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: GPL-2.0-only
+. /lib/functions.sh
+. /lib/functions/system.sh
+
+[ "$(board_name)" = "watchguard,xtm21-w" ] || exit 0
+
+# No MAC address is stored in flash. Use the EEPROM address of the WiFi card
+# (unique and stable across reflashing) as base, else a random one. The
+# result is kept in /etc/config/network.
+
+# ath9k probes late on this SoC and may still be registering phy0 when this
+# runs. Wait briefly for it so we use the real EEPROM address instead of
+# falling back to random. Returns at once when the radio is already up.
+i=0
+while [ ! -e /sys/class/ieee80211/phy0/macaddress ] && [ "$i" -lt 15 ]; do
+	sleep 1
+	i=$((i + 1))
+done
+
+base="$(cat /sys/class/ieee80211/phy0/macaddress 2>/dev/null)"
+case "$base" in
+""|00:00:00:00:00:00|00:03:7f:ef:ef:ef)
+	base="$(macaddr_random)"
+	;;
+esac
+
+uci set network.lan.macaddr="$(macaddr_add "$base" 1)"
+uci set network.wan.macaddr="$(macaddr_add "$base" 2)"
+uci set network.wan2.macaddr="$(macaddr_add "$base" 3)"
+uci set network.wan3.macaddr="$(macaddr_add "$base" 4)"
+uci commit network
