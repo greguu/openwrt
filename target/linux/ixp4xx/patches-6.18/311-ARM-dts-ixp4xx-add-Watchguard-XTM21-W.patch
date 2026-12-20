@@ -13,7 +13,7 @@ Add the device tree of the Watchguard XTM21-W (IXP435).
 +	intel-ixp43x-watchguard-xtm21w.dtb
 --- /dev/null
 +++ b/arch/arm/boot/dts/intel/ixp/intel-ixp43x-watchguard-xtm21w.dts
-@@ -0,0 +1,382 @@
+@@ -0,0 +1,392 @@
 +// SPDX-License-Identifier: ISC
 +/*
 + * Device Tree file for the Watchguard XTM21-W (IXP435)
@@ -65,44 +65,48 @@ Add the device tree of the Watchguard XTM21-W (IXP435).
 +		};
 +	};
 +
-+	/* Front panel LEDs on the active low latch at 0x52000000, colours unknown */
++	/* Front panel LEDs on the active-low latch at CS2 (0x52000000).
++	 * The WAP indicator is bicolor: green on bit 5, orange on bit 1.
++	 * The green power LED is wired to the rail, not to the latch.
++	 */
 +	leds {
 +		compatible = "gpio-leds";
 +
 +		led-failover {
 +			function = "failover";
++			color = <LED_COLOR_ID_GREEN>;
 +			gpios = <&leds_latch 0 GPIO_ACTIVE_LOW>;
 +		};
 +
-+		led-wap {
++		led-wlan-orange {
 +			function = LED_FUNCTION_WLAN;
++			color = <LED_COLOR_ID_ORANGE>;
 +			gpios = <&leds_latch 1 GPIO_ACTIVE_LOW>;
 +		};
 +
 +		led-mode {
 +			function = "mode";
++			color = <LED_COLOR_ID_GREEN>;
 +			gpios = <&leds_latch 2 GPIO_ACTIVE_LOW>;
 +		};
 +
 +		led_status: led-status {
 +			function = LED_FUNCTION_STATUS;
++			color = <LED_COLOR_ID_RED>;
 +			gpios = <&leds_latch 3 GPIO_ACTIVE_LOW>;
-+			default-state = "on";
++			default-state = "off";
 +		};
 +
 +		led_attn: led-attn {
 +			function = LED_FUNCTION_ALARM;
++			color = <LED_COLOR_ID_ORANGE>;
 +			gpios = <&leds_latch 4 GPIO_ACTIVE_LOW>;
 +		};
 +
-+		led-adsl {
-+			function = "adsl";
++		led-wlan-green {
++			function = LED_FUNCTION_WLAN;
++			color = <LED_COLOR_ID_GREEN>;
 +			gpios = <&leds_latch 5 GPIO_ACTIVE_LOW>;
-+		};
-+
-+		led-dtr {
-+			function = "dtr";
-+			gpios = <&leds_latch 6 GPIO_ACTIVE_LOW>;
 +		};
 +	};
 +
@@ -112,7 +116,13 @@ Add the device tree of the Watchguard XTM21-W (IXP435).
 +		scl-gpios = <&gpio0 4 (GPIO_ACTIVE_HIGH|GPIO_OPEN_DRAIN)>;
 +		#address-cells = <1>;
 +		#size-cells = <0>;
-+		/* S-35390A RTC, shares the GPIOs with the RTL8366SR SMI bus */
++		/*
++		 * S-35390A RTC on GPIO4/5 - the same pins the RTL8366SR SMI
++		 * uses. The SMI driver claims them push-pull and polls them
++		 * continuously, so bit-banged I2C (open-drain) cannot share
++		 * them without a bus lock. The coin cell is dead as well.
++		 * Left disabled on purpose.
++		 */
 +		status = "disabled";
 +
 +		rtc@30 {
